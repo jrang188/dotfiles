@@ -9,7 +9,7 @@
   "presets": {
     "openai": {
       "orchestrator": {
-        "model": "openai/gpt-5.5",
+        "model": "openai/gpt-6.2-sol",
         "skills": [
           "*"
         ],
@@ -19,7 +19,7 @@
         ]
       },
       "oracle": {
-        "model": "openai/gpt-5.5",
+        "model": "openai/gpt-6.2-sol",
         "variant": "high",
         "skills": [
           "simplify"
@@ -63,7 +63,7 @@
         "variant": "high"
       },
       "oracle": {
-        "model": "opencode-go/kimi-k3",
+        "model": "opencode-go/glm-5.3",
         "variant": "max"
       },
       "librarian": {
@@ -87,7 +87,7 @@
         "variant": "high"
       },
       "observer": {
-        "model": "opencode-go/mimo-v2.5"
+        "model": "opencode-go/mimo-v2.6-flash"
       }
     }
   }

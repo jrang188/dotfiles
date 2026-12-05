@@ -35,7 +35,7 @@ in
         ];
         env = {
           GRAFANA_URL = "https://grafana.tail8255cc.ts.net";
-          GRAFANA_SERVICE_ACCOUNT_TOKEN = "op://Development/victoria-metrics-grafana-admin/mcp-token";
+          GRAFANA_SERVICE_ACCOUNT_TOKEN = "op://Development/grafana-mcp/credential";
         };
       };
     };

@@ -1,5 +1,4 @@
-{ pkgs, ... }:
-{
+_: {
   imports = [
     ../../../modules/home/gui.nix
     ./theme.nix
@@ -14,6 +13,4 @@
     ./hex.nix
   ];
 
-  # Override ghostty package for NixOS (use regular ghostty)
-  programs.ghostty.package = pkgs.ghostty;
 }

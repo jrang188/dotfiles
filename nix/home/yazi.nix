@@ -1,8 +1,6 @@
-{ pkgs, ... }:
-{
+_: {
   programs.yazi = {
     enable = true;
-    package = pkgs.yazi;
     enableZshIntegration = true;
     shellWrapperName = "y";
   };

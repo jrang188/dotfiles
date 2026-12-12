@@ -70,9 +70,8 @@ in
     ELECTRON_OZONE_PLATFORM_HINT = "wayland";
   };
 
-  # Additional packages for theming
-  home.packages = lib.mkIf cfg.enable [
-    pkgs.adw-gtk3
-    pkgs.papirus-icon-theme
-  ];
+  # No `home.packages` entry for the theme packages: Home Manager's gtk module
+  # already collects `gtk.theme.package` and `gtk.iconTheme.package` into
+  # `home.packages` (misc/gtk/default.nix), so listing them again only risks
+  # drifting from the theme actually configured above.
 }

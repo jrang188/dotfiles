@@ -25,7 +25,6 @@
     lazygit # Git TUI
     xxd
     cachix
-    tmux
     pdftk
     mkcert
 

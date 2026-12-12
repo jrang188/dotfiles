@@ -814,7 +814,6 @@
   # Hyprlock - screen locker
   programs.hyprlock = {
     enable = true;
-    package = pkgs.hyprlock;
     settings = {
       background = {
         monitor = "";
@@ -871,7 +870,6 @@
     # Hypridle - idle management daemon
     hypridle = {
       enable = true;
-      package = pkgs.hypridle;
       settings = {
         general = {
           lock_cmd = "pidof hyprlock || hyprlock"; # avoid starting multiple hyprlock instances.
@@ -911,7 +909,6 @@
     # Hyprpaper - wallpaper daemon
     hyprpaper = {
       enable = true;
-      package = pkgs.hyprpaper;
       settings = {
         wallpaper = [
           {
@@ -925,7 +922,6 @@
     # Hyprsunset - blue light filter
     hyprsunset = {
       enable = true;
-      package = pkgs.hyprsunset;
       settings = {
         max-gamma = 150;
 

@@ -5,7 +5,7 @@ Reusable Home Manager modules — user-scoped, per-user configuration shared acr
 
 ## Design
 - **No aggregator**: The previous `default.nix` aggregator (which re-exported `gui.nix`) was **deleted** — nothing imported it, so it was dead structure. Consumers import `modules/home/gui.nix` directly.
-- **Host-overridable defaults**: The Ghostty configuration uses direct assignment (Home Manager's `programs.ghostty.settings`), which can be overridden by host-specific Home Manager configs. For example, NixOS kirby overrides `programs.ghostty.package` to use `pkgs.ghostty` instead of `pkgs.ghostty-bin` (used on Darwin).
+- **Host-overridable defaults**: The Ghostty configuration uses direct assignment (Home Manager's `programs.ghostty.settings`), which can be overridden by host-specific Home Manager configs. Darwin sets `programs.ghostty.package = pkgs.ghostty-bin`; NixOS kirby leaves it at the `pkgs.ghostty` default rather than restating it.
 - **No custom options defined**: The module sets Home Manager options directly without declaring custom `options` attributes. Override behavior relies on the standard Nix module system merge semantics (later imports win).
 - **Single-purpose modules**: Currently contains only one module (`gui.nix`). The directory is designed to accept additional reusable Home Manager modules (e.g. `hyprland.nix`, `rofi.nix`, `ashell.nix`) as shared patterns emerge across hosts.
 

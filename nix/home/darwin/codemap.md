@@ -20,8 +20,8 @@ Darwin-specific Home Manager overlay for macOS host `Sterling-MBP`. Sets platfor
 
 1. `flake.nix` → `mkDarwin` → sets `homeImports = [ ./home ./home/darwin ... ]`.
 2. Shared `./home/default.nix` runs first, establishing common programs and packages.
-3. `nix/home/darwin/default.nix` imports `../../modules/home/gui.nix`, `./aerospace.nix`, `./packages.nix`, `./gui.nix`, and `./sketchybar.nix`.
-4. `gui.nix` overrides `programs.ghostty.package` to `ghostty-bin`.
+3. `nix/home/darwin/default.nix` imports `../../modules/home/gui.nix`, `./aerospace.nix`, `./packages.nix`, and `./sketchybar.nix`.
+4. `default.nix` sets `programs.ghostty.package = pkgs.ghostty-bin` inline; the five-line `gui.nix` that used to hold it was folded in on 2026-12-12.
 5. `packages.nix` adds Darwin-only packages and neovim extras.
 6. `aerospace.nix` enables `programs.aerospace` (config → `~/.aerospace.toml`, launchd agent → autostart).
 7. `sketchybar.nix` enables `programs.sketchybar` (launchd agent + wrapped binary), links `~/dotfiles/sketchybar` to `~/.config/sketchybar`, and creates `~/Library/Logs/sketchybar/`.

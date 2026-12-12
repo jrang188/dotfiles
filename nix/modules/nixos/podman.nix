@@ -1,6 +1,6 @@
 { pkgs, ... }:
 {
-  virtualisation.containers.enable = true;
+  # virtualisation.containers.enable is set by the podman module itself.
   virtualisation = {
     podman = {
       enable = true;

@@ -20,7 +20,6 @@
     '';
 
     defaults = {
-      # menuExtraClock.Show24Hour = true; # show 24 hour clock
       dock = {
         autohide = false;
         tilesize = 24;

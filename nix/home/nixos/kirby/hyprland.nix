@@ -114,10 +114,6 @@ in
         };
         input = {
           kb_layout = "us";
-          kb_variant = "";
-          kb_model = "";
-          kb_options = "";
-          kb_rules = "";
           follow_mouse = 1;
           sensitivity = -0.5;
         };
@@ -692,7 +688,6 @@ in
       ];
 
       # Window Rules
-      # window_rule = [ ]; # none currently defined
     };
   };
 

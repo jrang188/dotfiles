@@ -51,13 +51,14 @@ in
     style.name = "adwaita-dark";
   };
 
-  # Dark theme for xdg-desktop-portal
-  xdg.configFile."xdg-desktop-portal/portals.conf" = lib.mkIf cfg.enable {
-    text = ''
-      [preferred]
-      default=hyprland;gtk
-    '';
-  };
+  # Dark theme for xdg-desktop-portal. `xdg.portal.config` renders the same
+  # `[preferred]` file through `toINI` and goes through the module's conflict
+  # handling instead of racing it; `xdg.portal.enable` is already true here
+  # because the home-manager hyprland module sets it.
+  xdg.portal.config.common.default = lib.mkIf cfg.enable [
+    "hyprland"
+    "gtk"
+  ];
 
   # Environment variables for dark theme
   home.sessionVariables = lib.mkIf cfg.enable {

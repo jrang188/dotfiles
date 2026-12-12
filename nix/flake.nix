@@ -11,9 +11,6 @@
     # had rolled over to 27.05, which unstable nix-darwin (also 27.05) requires
     # via eval-config.nix's release check.
     nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    # Stable references for each system type
-    nixpkgs-stable-nixos.url = "github:NixOS/nixpkgs/nixos-26.05";
-    nixpkgs-stable-darwin.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
 
     darwin = {
       url = "github:LnL7/nix-darwin";
@@ -84,41 +81,25 @@
       darwinSystem = "aarch64-darwin";
       nixosSystem = "x86_64-linux";
 
-      # Helper function to get the correct stable nixpkgs input based on system
-      getStableNixpkgs =
-        system:
-        if system == darwinSystem then inputs.nixpkgs-stable-darwin else inputs.nixpkgs-stable-nixos; # default to nixos stable
-
-      # Helper function to get stable packages (system-specific)
-      mkStablePkgs = { system }: (getStableNixpkgs system).legacyPackages.${system};
-
-      # Helper function to create specialArgs
-      mkSpecialArgs =
-        {
-          hostname,
-          system,
-          extraArgs ? { },
-        }:
-        inputs
-        // {
-          inherit username hostname inputs;
-          pkgs-stable = mkStablePkgs { inherit system; };
-        }
-        // extraArgs;
+      # Helper function to create specialArgs.
+      #
+      # NOTE: this spreads every flake input as a module argument by name, so any
+      # module can reach `zen-browser`, `llm-agents`, `home-manager`, … without
+      # going through an `extraArgs` parameter. Keep host-specific wiring to
+      # inputs the host actually evaluates.
+      mkSpecialArgs = { hostname }: inputs // { inherit username hostname inputs; };
 
       # Helper function to create home-manager configuration
       mkHomeManagerConfig =
         {
           hostname,
-          system,
           homeImports,
-          extraArgs ? { },
         }:
         {
           home-manager = {
             useGlobalPkgs = true;
             useUserPackages = true;
-            extraSpecialArgs = mkSpecialArgs { inherit hostname system extraArgs; };
+            extraSpecialArgs = mkSpecialArgs { inherit hostname; };
             # Rename clobbered paths to <name>.backup instead of failing,
             # so home-manager can replace a previously-managed file with a
             # directory (or vice versa) without manual intervention.
@@ -136,20 +117,14 @@
           system,
           modules,
           homeImports,
-          extraArgs ? { },
         }:
         inputs.nixpkgs.lib.nixosSystem {
           inherit system;
-          specialArgs = mkSpecialArgs { inherit hostname system extraArgs; };
+          specialArgs = mkSpecialArgs { inherit hostname; };
           modules = modules ++ [
             inputs.home-manager.nixosModules.home-manager
             (mkHomeManagerConfig {
-              inherit
-                hostname
-                system
-                homeImports
-                extraArgs
-                ;
+              inherit hostname homeImports;
             })
           ];
         };
@@ -160,22 +135,15 @@
           hostname,
           modules,
           homeImports,
-          extraArgs ? { },
         }:
         inputs.darwin.lib.darwinSystem {
           system = darwinSystem;
-          specialArgs = mkSpecialArgs {
-            inherit hostname;
-            system = darwinSystem;
-            inherit extraArgs;
-          };
+          specialArgs = mkSpecialArgs { inherit hostname; };
           modules = modules ++ [
             inputs.mac-app-util.darwinModules.default
             inputs.home-manager-darwin.darwinModules.home-manager
             (mkHomeManagerConfig {
-              inherit hostname;
-              system = darwinSystem;
-              inherit homeImports extraArgs;
+              inherit hostname homeImports;
             })
             inputs.nix-homebrew.darwinModules.nix-homebrew
             {
@@ -220,12 +188,6 @@
           ./home
           ./home/nixos/kirby
         ];
-        extraArgs = {
-          inherit (inputs)
-            zen-browser
-            llm-agents
-            ;
-        };
       };
 
       formatter = {

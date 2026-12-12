@@ -54,22 +54,20 @@ in
         subagent_depth = 2;
       };
     };
+
+    # v2 replaced v1's layered tui.json with one global cli.json. The module
+    # injects `"$schema"` itself, so this replaces the hand-written JSON.
+    cli.theme.name = "tokyonight";
   };
 
-  # v2 replaces v1's layered tui.json with one global cli.json (theme lives
-  # under theme.name); writing it directly skips v2's one-shot tui.json
-  # auto-migration and keeps the theme declarative. `force` is required:
-  # OpenCode v2's `serve --service` rewrites this path at runtime, and with
-  # `backupFileExtension = "backup"` (flake.nix) Home Manager would otherwise
-  # abort activation with "Existing file '…/cli.json.backup' would be
-  # clobbered" once the first backup exists.
-  xdg.configFile."opencode/cli.json" = {
-    force = true;
-    text = builtins.toJSON {
-      "$schema" = "https://opencode.ai/v2/cli.json";
-      theme = {
-        name = "tokyonight";
-      };
-    };
-  };
+  # v2's `serve --service` process rewrites cli.json at runtime (replacing the
+  # HM symlink with a regular file and dropping a service.json sibling). With
+  # `backupFileExtension = "backup"` (flake.nix), HM would back it up on one
+  # activation and then abort every later one with "Existing file
+  # '…/cli.json.backup' would be clobbered", failing the home-manager unit.
+  #
+  # `force` has to sit on the `home.file` entry the module generates for
+  # cli.json. `xdg.configFile` writes that same entry, so defining only `force`
+  # here merges into the module's `source` rather than replacing it.
+  xdg.configFile."opencode/cli.json".force = true;
 }

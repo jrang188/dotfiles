@@ -10,13 +10,13 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "unocss-language-server";
-  version = "0.1.8";
+  version = "0.1.9";
 
   src = fetchFromGitHub {
     owner = "xna00";
     repo = "unocss-language-server";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-rRi9JvjljvjBbY6UsH2YzAQcp+Z+MqxK7hhDNkpEANw=";
+    hash = "sha256-t4Qa1atVXB1EZRdJ0eDzeoYsuIzNE5sLMbLZp45EKKE=";
   };
 
   pnpmDeps = fetchPnpmDeps {
@@ -29,10 +29,6 @@ stdenv.mkDerivation (finalAttrs: {
   nativeBuildInputs = [
     pnpmConfigHook
     pnpm_10
-    nodejs
-  ];
-
-  buildInputs = [
     nodejs
   ];
 
@@ -59,5 +55,6 @@ stdenv.mkDerivation (finalAttrs: {
     homepage = "https://github.com/xna00/unocss-language-server";
     license = lib.licenses.mit;
     mainProgram = "unocss-language-server";
+    platforms = lib.platforms.unix;
   };
 })

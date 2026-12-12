@@ -12,10 +12,19 @@ in
   # whose plist hardcoded PATH=/opt/homebrew/bin:… — that PATH is what silently
   # broke every `aerospace`/`nowplaying-cli`/`SwitchAudioSource` shell-out.
   #
-  # The wrapper generated here builds PATH from `extraPackages` and injects
-  # LUA_CPATH/LUA_PATH for SbarLua, so the runtime is fully declared below.
-  # Anything the Lua config shells out to with a bare name MUST be listed in
-  # `extraPackages`, or it fails with exit 127 in the bar's error log.
+  # The wrapper builds PATH from `extraPackages` plus
+  # /usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin, and injects
+  # LUA_CPATH/LUA_PATH for SbarLua. The rest of the Nix profile is NOT on it, so
+  # every Nix-provided CLI the Lua config shells out to with a bare name must be
+  # listed in `extraPackages` or it fails with exit 127 in the bar's error log.
+  #
+  # Two deliberate exceptions to that rule:
+  #   * `media-control` (items/media.lua) is a Homebrew formula resolved through
+  #     the hardcoded /opt/homebrew/bin suffix, not through extraPackages. If the
+  #     formula is ever uninstalled or homebrew.onActivation.cleanup stops leaving
+  #     it installed, the media widget dies silently.
+  #   * `make` and `clang` are used by helpers/init.lua to compile the C providers
+  #     at startup and come from the Xcode Command Line Tools via /usr/bin.
   programs.sketchybar = {
     enable = true;
     configType = "lua";
@@ -23,7 +32,6 @@ in
 
     extraPackages = with pkgs; [
       aerospace
-      nowplaying-cli
       switchaudio-osx
     ];
   };

@@ -1,4 +1,10 @@
 { pkgs, lib, ... }:
+let
+  # Workspaces 1-10. Keys 1-9 use their own digit and 10 keeps the 0 key, which
+  # is why the generated binds below interpolate workspaceKey rather than n.
+  workspaceNumbers = lib.range 1 10;
+  workspaceKey = n: if n == 10 then "0" else toString n;
+in
 {
   # Hyprland window manager configuration
   wayland.windowManager.hyprland = {
@@ -531,130 +537,23 @@
           ];
         } # Switch to previous workspace
 
-        # Workspace switching (1-10)
-        {
-          _args = [
-            "ALT + 1"
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = 1 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + 2"
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = 2 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + 3"
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = 3 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + 4"
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = 4 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + 5"
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = 5 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + 6"
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = 6 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + 7"
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = 7 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + 8"
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = 8 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + 9"
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = 9 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + 0"
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = 10 })")
-          ];
-        }
-
-        # Move window to workspace (Alt + Shift + number)
-        {
-          _args = [
-            "ALT + SHIFT + 1"
-            (lib.generators.mkLuaInline "hl.dsp.window.move({ workspace = 1 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + SHIFT + 2"
-            (lib.generators.mkLuaInline "hl.dsp.window.move({ workspace = 2 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + SHIFT + 3"
-            (lib.generators.mkLuaInline "hl.dsp.window.move({ workspace = 3 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + SHIFT + 4"
-            (lib.generators.mkLuaInline "hl.dsp.window.move({ workspace = 4 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + SHIFT + 5"
-            (lib.generators.mkLuaInline "hl.dsp.window.move({ workspace = 5 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + SHIFT + 6"
-            (lib.generators.mkLuaInline "hl.dsp.window.move({ workspace = 6 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + SHIFT + 7"
-            (lib.generators.mkLuaInline "hl.dsp.window.move({ workspace = 7 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + SHIFT + 8"
-            (lib.generators.mkLuaInline "hl.dsp.window.move({ workspace = 8 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + SHIFT + 9"
-            (lib.generators.mkLuaInline "hl.dsp.window.move({ workspace = 9 })")
-          ];
-        }
-        {
-          _args = [
-            "ALT + SHIFT + 0"
-            (lib.generators.mkLuaInline "hl.dsp.window.move({ workspace = 10 })")
-          ];
-        }
-
+        # Workspace switching (1-10) and moving windows to them: generated from
+        # one range instead of 20 hand-written stanzas, so adding a workspace is
+        # a single edit (aerospace.nix derives its bind list the same way).
+      ]
+      ++ map (n: {
+        _args = [
+          "ALT + ${workspaceKey n}"
+          (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = ${toString n} })")
+        ];
+      }) workspaceNumbers
+      ++ map (n: {
+        _args = [
+          "ALT + SHIFT + ${workspaceKey n}"
+          (lib.generators.mkLuaInline "hl.dsp.window.move({ workspace = ${toString n} })")
+        ];
+      }) workspaceNumbers
+      ++ [
         # Special workspace (scratchpad)
         {
           _args = [

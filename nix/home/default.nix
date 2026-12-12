@@ -1,14 +1,4 @@
-{ username, pkgs, ... }:
-let
-  homeDirectory =
-    if
-      pkgs.stdenv.hostPlatform.system == "aarch64-darwin"
-      || pkgs.stdenv.hostPlatform.system == "x86_64-darwin"
-    then
-      "/Users/${username}"
-    else
-      "/home/${username}";
-in
+{ username, ... }:
 {
   # import sub modules
   imports = [
@@ -25,7 +15,12 @@ in
   # Home Manager needs a bit of information about you and the
   # paths it should manage.
   home = {
-    inherit username homeDirectory;
+    inherit username;
+
+    # `homeDirectory` is deliberately not set: Home Manager derives it from
+    # `users.users.<name>.home` when it runs as a system module (both the NixOS
+    # and nix-darwin paths import `modules/nixos/common.nix`), so a hand-written
+    # /Users-vs-/home guess would only drift from the real value.
 
     # This value determines the Home Manager release that your
     # configuration is compatible with. This helps avoid breakage

@@ -11,7 +11,6 @@
     # macOS Audio Tools
     # ============================================
     switchaudio-osx # macOS audio switcher
-    nowplaying-cli # Now playing CLI
 
     # ============================================
     # macOS Window Management

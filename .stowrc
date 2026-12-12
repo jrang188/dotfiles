@@ -15,6 +15,7 @@
 --ignore='^\.github$'
 --ignore='^\.vscode$'
 --ignore='^wallpapers$'
+--ignore='^sketchybar$'
 --ignore='^README\.md$'
 --ignore='^justfile$'
 --ignore='^\.editorconfig$'

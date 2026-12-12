@@ -9,6 +9,7 @@
     nixfmt # Nix formatter
     nixfmt-tree # Nix formatter (tree-sitter based)
     statix # Nix linter
+    deadnix # Nix dead code finder
 
     # ============================================
     # General Utilities

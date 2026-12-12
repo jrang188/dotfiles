@@ -67,9 +67,14 @@ clean:
 update:
     nix flake update
 
-# Lint Nix files with statix
+# Lint Nix files with statix and deadnix
 lint:
     statix check .
+    deadnix --fail .
+
+# Run the flake quality gates (treefmt, statix, deadnix, custom packages)
+check:
+    nix flake check
 
 # Format Nix files with nixfmt-tree
 format:

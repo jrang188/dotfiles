@@ -163,6 +163,57 @@
             }
           ];
         };
+
+      # `nix flake check` quality gates.
+      #
+      # Every check copies the whole flake source into the store first, so the
+      # tools walk exactly what CI would see (`./.` is git-filtered, so this is
+      # the same tree a fresh checkout has — including `pkgs/`, which nothing
+      # else in the flake evaluates). A finding makes the derivation fail.
+      mkChecks =
+        pkgs:
+        let
+          src = ./.;
+
+          # Run `script` over a writable copy of the source tree.
+          check =
+            name: tools: script:
+            pkgs.runCommandLocal "check-${name}" { nativeBuildInputs = tools; } ''
+              cp -r ${src} source
+              chmod -R u+w source
+              cd source
+              ${script}
+              touch $out
+            '';
+        in
+        {
+          # Fails if `nix fmt` (nixfmt-tree) would rewrite anything.
+          #
+          # Deliberately calls nixfmt over an explicit file list instead of
+          # running `treefmt --ci`: the nixfmt-tree wrapper pins a
+          # `--config-file` in the store, and in this sandbox treefmt resolved
+          # its tree root to /nix/store itself — it walked 2.1M files and then
+          # died trying to write temp files into read-only store paths. The
+          # formatter is still nixfmt, so the result is identical.
+          formatting = check "formatting" [ pkgs.nixfmt ] ''
+            find . -name '*.nix' -print0 | xargs -0 nixfmt --check
+          '';
+
+          # statix lints every Nix file in the tree.
+          statix = check "statix" [ pkgs.statix ] ''
+            statix check .
+          '';
+
+          # deadnix fails on dead code and unused lambda arguments.
+          deadnix = check "deadnix" [ pkgs.deadnix ] ''
+            deadnix --fail .
+          '';
+
+          # Build the custom package so its FOD hashes are verified: no host
+          # configuration evaluates it (`home/neovim.nix` only reaches it via
+          # `pkgs.callPackage`, which `flake check` never walks into).
+          unocss-language-server = pkgs.callPackage ./pkgs/unocss-language-server.nix { };
+        };
     in
     {
       # Darwin configuration
@@ -188,6 +239,11 @@
           ./home
           ./home/nixos/kirby
         ];
+      };
+
+      checks = {
+        ${darwinSystem} = mkChecks inputs.nixpkgs-darwin.legacyPackages.${darwinSystem};
+        ${nixosSystem} = mkChecks inputs.nixpkgs.legacyPackages.${nixosSystem};
       };
 
       formatter = {

@@ -2,7 +2,7 @@
 
 ## Responsibility
 
-Central configuration root for the flake-based Nix system. Owns the entry point (`flake.nix`), linter/formatter configuration (`.editorconfig`, `.pre-commit-config.yaml`), and the directory tree consumed by the flake outputs — Home Manager user profiles, host-level system modules, reusable Nix modules, and custom package derivations. Task recipes live in the repo-root `justfile` (which sets `working-directory := "nix"`).
+Central configuration root for the flake-based Nix system. Owns the entry point (`flake.nix`), linter/formatter configuration (`.pre-commit-config.yaml`; the `.editorconfig` lives at the repo root), and the directory tree consumed by the flake outputs — Home Manager user profiles, host-level system modules, reusable Nix modules, and custom package derivations. Task recipes live in the repo-root `justfile` (which sets `working-directory := "nix"`).
 
 ## Design
 
@@ -28,7 +28,7 @@ Central configuration root for the flake-based Nix system. Owns the entry point 
 ## Integration
 
 - **`justfile`** (consumer, repo root): Wraps `nh darwin switch`, `nh os switch`, `nh clean all`, `nix flake update`, `statix`, `nix fmt`. Sets `working-directory := "nix"`, so it is runnable from the repo root or any subdirectory. The `clean` recipe includes a Tahoe `com.apple.macl` workaround that prunes stale `.app` store paths via `rm -rf` before GC — see AGENTS.md for the full story.
-- **`.editorconfig`**: Enforces 2-space indentation for `*.nix`, LF line endings, UTF-8, trailing-newline, and trim-trailing-whitespace.
+- **`.editorconfig`**: the single root file at the repo root enforces 2-space indentation for `*.nix`, LF line endings, UTF-8, trailing-newline and trim-trailing-whitespace. There is no local copy under `nix/` any more.
 - **`.pre-commit-config.yaml`**: Local hooks run `treefmt` (nixfmt-tree) and `statix check .` on Nix files; generic hooks from `pre-commit-hooks` v6.0.0 handle trailing-whitespace, end-of-file-fixer, check-yaml, check-json. Activated by `pre-commit install` in `nix/`.
 - **`home/`** (dependency): Home Manager module tree consumed by `mkHomeManagerConfig`. Contains shared profile (`default.nix`, `packages.nix`, `zsh.nix`, `git.nix`, `neovim.nix`, `oh-my-posh.nix`, `yazi.nix`, `tmux.nix`, `ai/`) and platform-specific directories (`darwin/`, `nixos/`).
 - **`hosts/`** (dependency): Host-level NixOS (`hosts/nixos/kirby/`) and Darwin (`hosts/darwin/Sterling-MBP/`) system modules, referenced directly in the host output declarations.

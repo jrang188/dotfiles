@@ -97,7 +97,7 @@ pre-commit run --all-files
 
 ### Nix
 
-- **Indentation**: 2 spaces (enforced by `nix/.editorconfig`)
+- **Indentation**: 2 spaces (enforced by the repo-root `.editorconfig`; `nix/` has no local copy)
 - **Formatter**: `nixfmt` via `nix fmt`
 - **Linter**: `statix`
 - **Line width**: No strict limit; keep reasonable
@@ -179,6 +179,8 @@ stylua lua/
 ## macOS Configs (sketchybar, aerospace)
 
 - **`sketchybar/`**: Lua-based status bar. Entry point is `sketchybarrc`, which loads `helpers/` and `init.lua`. Nix-managed since 2026-11 — `nix/home/darwin/sketchybar.nix` uses the `programs.sketchybar` Home Manager module (binary, Lua interpreter, SbarLua module and the launchd agent all come from Nix; the Lua tree is linked out-of-store so `helpers/init.lua`'s runtime `make` keeps working). The module's generated wrapper owns the bar's `PATH`: **every CLI the config shells out to must be listed in `extraPackages`**, and the wrapper does *not* include the rest of the Nix profile.
+  - **Media widget vs. "Media" workspace.** The now-playing widget is `sketchybar/items/media.lua` (right cluster). Do not confuse it with the AeroSpace workspace names `Media` / `Utility` (`nix/home/darwin/aerospace.nix`), which `sketchybar/items/workspaces.lua` renders as labelled chips in the bar's left cluster.
+  - **The compact media state is intentional.** `show_media` collapses the title/artist labels after 5 seconds (`sbar.delay(5, animate_detail)`) and only expands them again on hover, so the steady state is just the 28pt cover (56px artwork drawn at `scale = 0.5`). That is not a bug.
 - **AeroSpace**: Nix-managed since 2026-11 — `nix/home/darwin/aerospace.nix` uses the `programs.aerospace` Home Manager module (config at `~/.aerospace.toml`, autostart via a launchd agent). The old stowed `aerospace/` directory is gone; it still starts `borders` on launch via `after-startup-command` — that binary is `pkgs.jankyborders` from `home/darwin/packages.nix`, not the Homebrew formula (sketchybar is started by its own launchd agent instead — launching it here as well races the lock file). `exec.env-vars.PATH` is required because AeroSpace builds its exec environment from launchd's PATH plus a hardcoded Homebrew prefix, never the Nix profile.
 
 ## Flake Architecture Notes
@@ -195,7 +197,7 @@ The `nixpkgs-stable-nixos` / `nixpkgs-stable-darwin` inputs and the `pkgs-stable
 ### Known Pinning / Overrides
 
 - **`mac-app-util` follows `nixpkgs-darwin`** — the previously independent pin (to avoid SBCL 2.6.0 build failures) was removed 2026-07 after [hraban/mac-app-util#42](https://github.com/hraban/mac-app-util/issues/42) was closed as cannot-repro.
-- **hy3 removed (2026-08-29).** `kirby` previously used the hy3 plugin (pinned to upstream `hl0.56.0.1`, ABI-matched to Hyprland 0.56.0 specifically — hy3's `hl<hyprland-version>` tag scheme ties each release to one exact Hyprland patch version, so every nixpkgs Hyprland point-release broke it again). After repeated breakage across nixpkgs bumps, hy3 was dropped in favor of Hyprland's built-in `dwindle` layout. `home/nixos/kirby/hyprland.nix` now sets `general.layout = "dwindle"` with a `dwindle.preserve_split` block, and the old `hy3:movewindow` / `hy3:changegroup` binds were remapped to core dispatchers (`movewindow`, `togglegroup` — confirmed against Hyprland's archived 0.54.0 dispatcher docs, since these predate the plugin and need no plugin to work).
+- **hy3 removed (2026-08-29).** `kirby` previously used the hy3 plugin (pinned to upstream `hl0.56.0.1`, ABI-matched to Hyprland 0.56.0 specifically — hy3's `hl<hyprland-version>` tag scheme ties each release to one exact Hyprland patch version, so every nixpkgs Hyprland point-release broke it again). After repeated breakage across nixpkgs bumps, hy3 was dropped in favor of Hyprland's built-in `dwindle` layout. `home/nixos/kirby/hyprland.nix` now sets `general.layout = "dwindle"` with a `dwindle.preserve_split` block, and the old `hy3:movewindow` / `hy3:changegroup` binds were remapped to Hyprland's core dispatchers. In the file's Lua config (`configType = "lua"`) that is `hl.dsp.window.move({ direction = … })` and `hl.dsp.group.toggle()`, both injected via `lib.generators.mkLuaInline`. Core dispatchers predate the plugin and need no plugin to work.
 - **`nixpkgs` unpinned again (2026-08-29), tracks `nixos-unstable`.** Briefly pinned to `e2587caef70cea85dd97d7daab492899902dbf5d` (2026-07-23) after nixpkgs-unstable shipped a Qt6 regression sometime before 2026-08-23 — every Qt6 app in a Wayland session failed with "no Qt platform plugin could be initialized," which crashed `hyprpolkitagent` (looping uwsm Hyprland logins back to SDDM) and broke `hyprlandPlugins`/hy3 ABI compat via an unrelated Hyprland version bump in the same window. Root cause was never bisected to an exact nixpkgs commit. The pin was dropped and `programs.zen-browser` re-enabled once hy3 itself was removed (see above) — hy3 was the only thing forcing an exact Hyprland version, and zen-browser's build needs a post-2026-08-03 nixpkgs (`ffmpeg_8` support, `nixpkgs#e7e521c4f`) that the pin was blocking. **The Qt6 regression's fix status upstream is unverified** — if uwsm Hyprland logins start looping back to SDDM again after a `nix flake update`, check `journalctl -b -1 | grep -i "no Qt platform plugin"` for `hyprpolkitagent` first; re-pinning `nixpkgs` to a known-good rev (check `nixos-version --json` on whatever generation last worked) is the fastest fix.
 - **hyprlang → Lua config migration (DONE 2026-08-30).** `home/nixos/kirby/hyprland.nix` now sets `configType = "lua"`; the whole `settings` attrset was rewritten to the lua-config schema (top-level keys map to `hl.<key>(...)` calls — `config` for `hl.config()` look-and-feel, `monitor`/`curve`/`animation`/`bind` as lists, `on` for the `hl.on("hyprland.start", ...)` autostart hook). Dispatcher calls and anything that must render as Lua code (not a string literal) go through `lib.generators.mkLuaInline`, which required adding `lib` to the module's function args. Verified by building `nixosConfigurations.kirby.config.home-manager.users.sirwayne.home.activationPackage` and inspecting the rendered `hyprland.lua` output store path directly. `home.stateVersion` was deliberately **not** bumped — it's shared across all hosts in `home/default.nix` (not host-specific as previously assumed here), and is unnecessary since `configType` is set explicitly rather than relying on the stateVersion-derived default. Dispatcher reference: [hyprland-wiki `dispatchers.md`](https://github.com/hyprwm/hyprland-wiki/blob/main/content/configuring/core/dispatchers.md); example config: [Hyprland's `example/hyprland.lua`](https://github.com/hyprwm/Hyprland/blob/main/example/hyprland.lua).
 - **`typescript-language-server` pnpm-deps hash override (kirby) — REMOVED 2026-11-11.** nixpkgs rev `7fd4004d0` (2026-10-11) shipped a wrong `pnpmDeps` FOD hash for `typescript-language-server` 6.0.2, failing the build with a hash mismatch. Upstream fixed it hours later in [NixOS/nixpkgs#572951](https://github.com/NixOS/nixpkgs/pull/572951) (merge `eabfbbcf1`, 2026-10-11 20:44 UTC), so `hosts/nixos/kirby/default.nix` briefly carried a localized `nixpkgs.overlays` entry that `overrideAttrs`ed `pnpmDeps` with the corrected hash. Keeping it past the fix actively broke the 6.0.3 build (`ERR_PNPM_NO_OFFLINE_TARBALL` for vitest@5.0.5) because the hash is hardcoded per version; the overlay is gone and `hosts/nixos/kirby/default.nix` no longer carries any `nixpkgs.overlays`.
@@ -254,7 +256,7 @@ pre-commit install
 
 ## AI / MCP Configuration
 
-- `opencode/opencode.json` — OpenCode agent settings and MCP server registry (Astro, Grafana, Kubernetes, NixOS, OpenTofu). It is written by Home Manager through the stowed `opencode/` directory, so the repo copy is a store symlink and gitignored.
+- `opencode/opencode.json` — OpenCode agent settings and MCP server registry (Astro, Grafana, Honcho, Kubernetes, NixOS, OpenTofu). It is written by Home Manager through the stowed `opencode/` directory, so the repo copy is a store symlink and gitignored.
 - `nix/home/ai/` — Home Manager modules for the AI tooling: `claude-code.nix`, `codex.nix` (Codex CLI + ChatGPT), `opencode.nix` (OpenCode 2 + desktop app), `antigravity.nix`, and `mcp.nix` (MCP server wiring).
 
 ## Useful Nix Commands
@@ -286,62 +288,29 @@ nix-store --gc
 
 ### macOS Tahoe (26.x): `com.apple.macl` blocks `nix-collect-garbage`
 
-**Root cause:** When Ghostty (or any GUI app launched from `/nix/store/...`) runs, macOS stamps the `com.apple.macl` extended attribute on every file inside the `.app` bundle. On macOS 26.x (Tahoe), this xattr is **TCC-protected** — not even root can strip it with `xattr -d` (confirmed: all nested files return `EPERM`). `nix-collect-garbage` calls `chmod -R +w` on stale store paths before deleting them; the chmod hits EPERM on every macl'd file, and the entire GC aborts with "0 store paths deleted".
+Ghostty (or any GUI app launched from `/nix/store/...`) gets `com.apple.macl` stamped on every file inside its `.app`. On macOS 26.x that xattr is TCC-protected — even root gets `EPERM` — so `nix-collect-garbage`'s `chmod -R +w` aborts the whole run with "0 store paths deleted".
 
-**The old workaround (`sudo xattr -dr com.apple.macl ...`) is permanently broken on Tahoe.** Do not re-add it. The justfile `clean:` recipe now handles this via a pre-clean step that takes the dead-path list from `nix-store --gc --print-dead`, finds every `.app` bundle in the store, and `sudo rm -rf`s the **whole dead store path** for each one that is on that list. Root can unlink entries from `/nix/store` without chmod'ing the files (unlink only needs write-perm on the parent dir, not the file), which sidesteps the SACL entirely.
+- **Never re-add `sudo xattr -dr com.apple.macl ...`** — it is permanently broken on Tahoe under any `xattr` variant.
+- **`just clean`'s pre-clean step is load-bearing.** It takes the dead-path list from `nix-store --gc --print-dead`, `sudo rm -rf`s whole dead store paths that contain a `.app` (unlink needs write-perm only on the parent dir, so the SACL never blocks it), and aborts before GC if an `rm -rf` fails.
+- **Fingerprint:** `chmod '…': Operation not permitted` during GC. Run `just clean` again; a path left half-deleted (empty `Applications/`) carries no `.app`, so plain GC removes it normally. Do not mask GC failures with `2>/dev/null || true`.
 
-**Liveness comes from nix, not from referrer counts.** The previous `nix-store --query --referrers` heuristic was wrong in both directions: a path can have referrers yet still be garbage (its referrer is itself garbage), and referrer data proved unstable between runs. It also removed only the `.app` subdirectory, leaving a **half-deleted store path** behind (seen 2026-11-14: `ghostty-bin-1.3.1` persisted with an empty `Applications/`). Whole-path removal on a `--print-dead` verdict fixes both. If any `rm -rf` fails, the recipe now aborts with a clear error **before** running GC, instead of letting `nix-collect-garbage` fail on the chmod.
+Full forensics live in the session handoffs under `docs/handoffs/`.
 
-**Recurrence:** Every `just darwin` cycle produces a new `ghostty-bin` hash. Once it becomes stale and has been launched, it retains macl and blocks GC. The pre-clean step handles this automatically on every `just clean`.
+### kirby: uwsm Hyprland login loop — `wayland.windowManager.hyprland.systemd.enable` must stay `false` (RESOLVED 2026-08-29)
 
-**If GC still reports `chmod '…': Operation not permitted`:** run `just clean` again — the abort-before-GC guard means a failed prune now stops early and prints the offending path. A store path that is already half-deleted (empty `Applications/`, left by the pre-2026-11-14 heuristic) is dead but carries no `.app`, so the prune skips it and plain GC removes it normally.
+- **Invariant:** keep `systemd.enable = false` in `home/nixos/kirby/hyprland.nix`. The Home Manager default is `true`, which injects `systemctl --user stop hyprland-session.target && systemctl --user start …` into the compositor's own `exec-once` chain; that target has `PropagatesStopTo=graphical-session.target`, so under uwsm the stop propagates back into the compositor unit and SIGTERMs a fully successful session. uwsm starts `graphical-session.target` itself, so nothing is lost.
+- **Trade-off:** the plain (non-uwsm) `hyprland.desktop` session no longer starts `graphical-session.target`, so `hypridle` / `hyprpaper` / `hyprsunset` / `swaync` will not autostart there — log in via "Hyprland (uwsm-managed)".
+- **Fingerprint:** the unit looks successful — `wayland-wm@hyprland.desktop.service: Consumed ~800ms CPU time over ~1.0s wall clock time` immediately followed by `Triggering OnSuccess= dependencies.` — and Hyprland's own log is deleted on exit. It is a race: the same generation can survive hours and then die in 1.0s on a later login.
 
-**Do NOT:**
-- Replace the `clean:` target with `xattr -dr com.apple.macl` — permanently broken on Tahoe.
-- Use `2>/dev/null || true` to mask GC failures — the root cause is deterministic, not transient.
-- Attempt to strip `com.apple.macl` with any `xattr` variant — blocked by TCC on macOS 26.x.
-
-### kirby: uwsm Hyprland login loop — `systemd.enable` must stay `false` (RESOLVED 2026-08-29)
-
-**Symptom:** selecting "Hyprland (uwsm-managed)" at SDDM appeared to log in, then immediately returned to the greeter. The plain `hyprland.desktop` session worked fine. No error surfaced anywhere: no crash, no coredump, exit code 0.
-
-**Why it was hard to spot:** in the journal the compositor unit looks *successful* —
-```
-wayland-wm@hyprland.desktop.service: Consumed ~800ms CPU time over ~1.0s wall clock time
-wayland-wm@hyprland.desktop.service: Triggering OnSuccess= dependencies.
-```
-Hyprland's own detailed log goes to `/run/user/1000/hypr/<instance>/hyprland.log`, which is **deleted when the instance exits**, so the actual reason is gone by the time you look. The `~1.0s` runtime plus `OnSuccess=` is the fingerprint.
-
-**Root cause:** home-manager's `wayland.windowManager.hyprland.systemd.enable` defaults to **true**, which injects into `hyprland.conf`:
-```
-exec-once = ... && systemctl --user stop hyprland-session.target && systemctl --user start hyprland-session.target
-```
-`hyprland-session.target` has `PropagatesStopTo=graphical-session.target`. Under uwsm the compositor is chained to that target (`wayland-session@hyprland.desktop.target` `BindsTo=graphical-session.target`; `wayland-wm@hyprland.desktop.service` `BindsTo=wayland-session@...`), so the momentary `stop` propagates *back into the compositor's own unit* and SIGTERMs Hyprland about a second after a fully successful start. Upstream report: [hyprwm/Hyprland#15688](https://github.com/hyprwm/Hyprland/issues/15688).
-
-**Fix:** `systemd.enable = false` in `home/nixos/kirby/hyprland.nix`. uwsm brings up `graphical-session.target` itself, so nothing is lost under uwsm. **Do not remove this** — it is not redundant, and the default is `true`.
-
-**Trade-off:** the plain (non-uwsm) `hyprland.desktop` session no longer starts `graphical-session.target`, so `hypridle` / `hyprpaper` / `hyprsunset` / `swaync` (all `WantedBy=graphical-session.target`) will not autostart there. Log in via "Hyprland (uwsm-managed)".
-
-**It is a race, and it was latent for months — not introduced by any update.** The hook fires from the compositor's own `exec-once` chain: `dbus-update-activation-environment` exports `WAYLAND_DISPLAY` (which releases uwsm's `wayland-session-waitenv.service` and lets uwsm begin activating `graphical-session.target`), and the very next command in the same `&&` chain is the `systemctl --user stop`. If the stop job lands before `graphical-session.target` activates, it's a no-op and the session lives; if activation wins, the stop cascades and kills the compositor. Journal proof from 2026-08-29: **the same generation 143 closure survived 1h38m at 20:52 and died in 1.0s at 22:35 the same evening** (and had survived 22min and 6h sessions on Jul 26–27). The win/loss is visible in the user-session target order: winners log `Reached target Current graphical user session` → `Reached target Hyprland compositor session` with no stops; losers log `Reached target Startup of XDG autostart applications` immediately followed by `Stopped target ...` cascading down. gen143's generated config (still in the nix store, `home-manager-files/.config/hypr/hyprland.conf` line 1) contains the identical hook, confirming no config change caused the flip. Why the race bias flipped on Aug 29 was never identified (ruled out: uwsm 0.26.6→0.26.7 is cosmetic, systemd/HM identical across win+loss on the same closure, NTP clock-jump timing doesn't correlate).
-
-**This was documented online all along:** the [NixOS Wiki Hyprland page](https://wiki.nixos.org/wiki/Hyprland) carries an explicit warning — "If you use the Home Manager module, make sure to disable systemd integration, as it conflicts with UWSM" with the exact `systemd.enable = false` fix — plus [hyprwm/Hyprland#15688](https://github.com/hyprwm/Hyprland/issues/15688) (Aug 2026, with a comment diagnosing the identical home-manager mechanism). Home-manager's own docs do NOT mention uwsm (repo searched, zero hits), so the wiki is the discoverable source.
-
-This reproduced identically on Hyprland 0.56.0 and 0.56.2, with and without hy3, and on both the old and new nixpkgs — because it is a home-manager config issue. The Qt6 "no Qt platform plugin could be initialized" errors seen in the same journals were a real *concurrent* nixpkgs regression (it broke `hyprpolkitagent` and Plasma), but it was never what caused the uwsm loop; that regression is gone as of nixpkgs `83199d0` (0 occurrences).
+Full forensics (incl. upstream hyprwm/Hyprland#15688) are in the session handoffs under `docs/handoffs/`.
 
 ### kirby: KDE Plasma session fails to start (kwin/DRM, unrelated to Hyprland)
 
-**Symptom:** Selecting `plasma.desktop` at SDDM starts the session but every Plasma component (`plasmashell`, `ksmserver`, `kded6`, `ksplashqml`, etc.) immediately fails with "no Qt platform plugin could be initialized." Hyprland (uwsm or not) is unaffected — `hyprpolkitagent`, also Qt6, starts fine in the same boot.
+- **Status:** not root-caused, no fix attempted; confirmed pre-existing since 2026-07-26 and unaffected by hy3 removal or `nixpkgs` pinning.
+- **Fingerprint:** `journalctl` shows `kwin_vulkan: … misses required Vulkan extensions` (`VK_EXT_image_drm_format_modifier`) and `kwin_wayland_drm: atomic commit failed: Permission denied`. The "no Qt platform plugin could be initialized" errors in every Plasma component (`plasmashell`, `ksmserver`, `kded6`, `ksplashqml`) are downstream: kwin never came up, so there is no Wayland socket to connect to.
+- Working theory: a DRM-master handoff conflict with SDDM's greeter `kwin_wayland`. Hyprland (uwsm or not) is unaffected — `hyprpolkitagent`, also Qt6, starts fine in the same boot.
 
-**Root cause (partial):** `journalctl` shows Plasma's own `kwin_wayland` compositor failing before any Plasma app can connect:
-```
-kwin_vulkan: Device AMD Radeon RX 480 Graphics (RADV POLARIS10) misses required Vulkan extensions
-kwin_vulkan: VK_EXT_image_drm_format_modifier
-...
-kwin_wayland_drm: atomic commit failed: Permission denied
-```
-"No Qt platform plugin" is a downstream symptom — there's no live Wayland socket for Plasma's apps to connect to because kwin itself didn't come up. The "Permission denied" on the atomic commit looks like a DRM-master handoff conflict: SDDM's greeter also runs its own `kwin_wayland` for the login screen, and the Plasma session's `kwin_wayland` may be failing to acquire the GPU because the greeter's compositor didn't release it cleanly. Not yet root-caused past this point (not bisected, no fix attempted).
-
-**Confirmed pre-existing and unrelated to hy3/nixpkgs pinning:** reproduced identically on 2026-07-26 (before any of the hy3/uwsm/Qt6-regression work documented above) and on nixpkgs rev `e2587ca` (2026-07-23, briefly pinned then dropped — see "Known Pinning / Overrides"). Removing hy3 or (un)pinning `nixpkgs` does not touch this.
+Full forensics live in the session handoffs under `docs/handoffs/`.
 
 ## Agent skills
 
@@ -355,4 +324,4 @@ Default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-huma
 
 ### Domain docs
 
-Single-context — `CONTEXT.md` + `docs/adr/` at repo root. See `docs/agents/domain.md`.
+Single-context, but the artifacts do not exist yet — there is no `CONTEXT.md` and no `docs/adr/` at the repo root. They are created lazily by the domain-modeling workflow, so do not go looking for them (or assume their absence is a bug). See `docs/agents/domain.md`.

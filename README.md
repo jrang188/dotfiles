@@ -58,10 +58,10 @@ sudo nixos-rebuild dry-run --flake .#kirby       # NixOS
 
 ## Stow / symlinking
 
-`.stowrc` targets `~/.config` and ignores `nix/`, `archive/`, and `.stowrc`. Only `nvim/` is stowed:
+`.stowrc` targets `~/.config` and ignores `nix/`, `.stowrc`, the repo-level docs/agent files (`AGENTS.md`, `CLAUDE.md`, `codemap.md`, `docs/`, `claude/`, `.claude/`, `.slim/`, `.github/`, `.vscode/`, `wallpapers/`) and the two Home Manager-owned files inside `opencode/`. `nvim/` and `opencode/` are stowed:
 
 ```bash
-stow nvim
+stow nvim opencode
 ```
 
 `sketchybar/` is no longer stowed — Home Manager links it to `~/.config/sketchybar` (`xdg.configFile."sketchybar"`, an out-of-store symlink back into this repo), so no manual step is needed.

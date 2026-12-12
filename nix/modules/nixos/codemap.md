@@ -52,7 +52,7 @@ NixOS-specific system modules for the `kirby` host. Configures containerization 
 - **Purpose**: Hyprland Wayland compositor integration.
 - **Key assignments**:
   - `programs.hyprland.enable = true`.
-  - `programs.hyprland.package = pkgs.hyprland` — nixpkgs' Hyprland package directly (currently 0.56.0, since nixpkgs-unstable 2026-07-20). No overlay or upstream flake pin needed; nixpkgs keeps up with Hyprland releases.
+  - `programs.hyprland.package = pkgs.hyprland` — nixpkgs' Hyprland package directly. No overlay or upstream flake pin needed; nixpkgs keeps up with Hyprland releases.
   - `programs.hyprland.xwayland.enable = true`.
   - `programs.hyprland.portalPackage = pkgs.xdg-desktop-portal-hyprland`.
   - `programs.hyprland.withUWSM = true`.

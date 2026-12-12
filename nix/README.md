@@ -1,233 +1,153 @@
 # Nix Dotfiles
 
-This repository contains my personal Nix-based system configurations for macOS (Darwin), NixOS, and Ubuntu (WSL). It uses Nix flakes for reproducible and declarative system configuration.
+Personal Nix-based system configuration for two machines, built on Nix flakes with Home Manager.
+
+| Flake output | Host | Platform | Notes |
+| --- | --- | --- | --- |
+| `darwinConfigurations."Sterling-MBP"` | `Sterling-MBP` | `aarch64-darwin` | nix-darwin + nix-homebrew + mac-app-util |
+| `nixosConfigurations."kirby"` | `kirby` | `x86_64-linux` | lanzaboote secure boot, uwsm-managed Hyprland |
+
+Note: kirby's **system** hostname is `kirby-machine` while its flake attribute is `kirby`. The `hostname` specialArg visible inside modules is `kirby-machine`.
 
 ## 🚀 Features
 
-- **Multi-Platform Support**
-  - macOS (Darwin) configuration
-  - NixOS configuration (kirby host)
-  - NixOS WSL configuration
-  - Ubuntu WSL configuration
-- **Home Manager Integration** for user-specific configurations
-- **Modular Design** for easy maintenance and customization
-- **Reproducible Environments** using Nix flakes
-- **Organized Structure** with clear separation of concerns
+- Declarative system + user configuration for Darwin and NixOS from one flake
+- Home Manager for every user-level setting (dotfiles, packages, services, launchd/systemd units)
+- Per-platform nixpkgs inputs so Darwin does not pay for NixOS tests
+- Reusable modules under `modules/`, plus host-local files under `hosts/` and `home/`
+- Neovim (LazyVim) and OpenCode configs stowed from the repo into `~/.config`
 
 ## 📋 Prerequisites
 
-- [Nix](https://nixos.org/download.html) installed on your system
-- [Home Manager](https://github.com/nix-community/home-manager) (included as a flake input)
-- For macOS: [nix-darwin](https://github.com/LnL7/nix-darwin) (included as a flake input)
-- For WSL: Windows Subsystem for Linux 2 (WSL2)
+- [Nix](https://nixos.org/download.html) with flakes enabled (`nix-command`, `flakes`)
+- [Home Manager](https://github.com/nix-community/home-manager) — a flake input, not installed globally
+- macOS: [nix-darwin](https://github.com/LnL7/nix-darwin) — a flake input
+- [just](https://github.com/casey/just) for the recipes below
 
 ## 🏗️ Project Structure
 
+This file lives in the flake root (`nix/`); the `justfile` is one level up at the repo root and always executes in `nix/`.
+
 ```
-.
-├── flake.nix              # Main flake configuration
-├── flake.lock             # Locked dependencies
-├── hosts/                 # Host-specific system configurations
-│   ├── darwin/
-│   │   └── Sterling-MBP/  # macOS host config
-│   └── nixos/
-│       ├── kirby/         # NixOS kirby host (split into modules)
-│       │   ├── default.nix      # Core system config
-│       │   ├── boot.nix         # Bootloader config
-│       │   ├── networking.nix   # Network config
-│       │   ├── desktop.nix      # Desktop environment
-│       │   ├── hardware.nix    # Hardware config (bluetooth, etc.)
-│       │   ├── packages.nix    # System packages
-│       │   └── secure-boot.nix # Secure boot config
-│       └── wsl/            # NixOS WSL config
-├── home/                  # Home Manager configurations
-│   ├── default.nix         # Base config (shared by ALL systems)
-│   ├── zsh.nix            # Zsh config (shared)
-│   ├── neovim.nix         # Neovim config (shared)
-│   ├── git.nix            # Git config (shared)
-│   ├── oh-my-posh.nix     # Prompt config (shared)
-│   ├── packages.nix       # Shared packages (organized by category)
-│   ├── darwin/            # Darwin-specific home configs
-│   ├── nixos/
-│   │   ├── kirby/         # Kirby-specific home configs
-│   │   │   ├── default.nix
-│   │   │   ├── apps.nix          # GUI applications
-│   │   │   ├── packages.nix     # Host-specific packages
-│   │   │   ├── hyprland.nix     # Hyprland window manager
-│   │   │   ├── rofi.nix         # Rofi launcher
-│   │   │   ├── ashell.nix       # Wayland bar
-│   │   │   └── zen-browser.nix # Browser config
-│   │   └── wsl/          # WSL-specific home configs
-│   └── ubuntu/            # Ubuntu-specific home configs
-├── modules/               # Reusable Nix modules
-│   ├── common/            # Shared system modules
-│   ├── darwin/            # Darwin system modules
-│   ├── nixos/             # NixOS system modules
-│   └── home/              # Reusable home-manager modules
-│       └── gui.nix        # Base GUI config (ghostty)
+nix/
+├── flake.nix               # Inputs + the mkSpecialArgs/mkSystem/mkDarwin helpers
+├── flake.lock
+├── hosts/
+│   ├── darwin/Sterling-MBP/   # default.nix (system), homebrew.nix
+│   └── nixos/kirby/           # boot, desktop, hardware(-configuration), howdy,
+│                              # networking, openrgb, packages, secure-boot
+├── home/                   # Home Manager: shared modules at the top level
+│   ├── default.nix         # base (username, stateVersion, imports)
+│   ├── packages.nix        # shared packages, grouped by category
+│   ├── zsh.nix  tmux.nix  git.nix  yazi.nix  neovim.nix  oh-my-posh.nix
+│   ├── ai/                 # claude-code, codex, opencode, antigravity, mcp
+│   ├── darwin/             # aerospace, sketchybar, packages
+│   └── nixos/kirby/        # hyprland, ashell, rofi, theme, swaync, hex,
+│                           # zen-browser, kde, apps, packages
+├── modules/
+│   ├── common/             # nix-core, nix-daemon, apps
+│   ├── darwin/             # system, security
+│   ├── nixos/              # hyprland, podman, flatpak, nix-ld, 1password, …
+│   └── home/gui.nix        # shared Ghostty base config
+├── pkgs/                   # custom derivations via callPackage
+├── docs/                   # historical handoffs and notes
+└── README.md
 ```
 
 ### Structure Principles
 
-- **Top-level `home/` files**: Automatically imported by ALL systems
-- **Platform folders** (`home/darwin/`, `home/nixos/`, `home/ubuntu/`): Platform-specific configs
-- **Host folders** (`home/nixos/kirby/`): Host-specific configs
-- **Modules**: Reusable configurations that must be explicitly imported
+- **Top-level `home/*.nix`**: imported by both hosts
+- **`home/darwin/`, `home/nixos/kirby/`**: host-specific, imported by the host's flake output
+- **`modules/`**: reusable modules that must be imported explicitly
+- **`hosts/`**: system-level configuration only; user settings belong in `home/`
 
 ## 🛠️ Usage
 
-### Building Configurations
-
-The project includes a root-level `justfile` with several useful recipes. Run them from the repo root or any subdirectory — they always execute in `nix/`:
+Run from the repo root or any subdirectory — the recipes always execute in `nix/`:
 
 ```bash
-# Build macOS configuration
-just darwin
-
-# Build NixOS kirby configuration
-just nixos
-
-# Update flake inputs
-just update
-
-# Clean up old generations and unused packages
-just clean
-
-# Lint / format
-just lint
-just format
-
-# List all recipes
-just
+just darwin   # rebuild Sterling-MBP via nh darwin switch
+just nixos    # rebuild kirby via nh os switch
+just update   # nix flake update
+just clean    # prune dead .app store paths, then garbage collect
+just lint     # statix + deadnix
+just format   # nixfmt-tree
+just check    # nix flake check (formatting, statix, deadnix, custom package)
+just          # list all recipes
 ```
 
-### Manual Build Commands
+### Manual reboots
 
-If you prefer not to use the justfile, you can run the following commands directly:
+If `nh` is unavailable:
 
 ```bash
 # macOS
 darwin-rebuild switch --flake .#Sterling-MBP
 
-# NixOS kirby
+# NixOS
 sudo nixos-rebuild switch --flake .#kirby
-
-# NixOS WSL
-sudo nixos-rebuild switch --flake .#wsl
-
-# Ubuntu WSL
-home-manager switch --flake .#sirwayne
 ```
+
+Dry runs are `darwin-rebuild dry-run --flake .#Sterling-MBP` and `sudo nixos-rebuild dry-run --flake .#kirby`.
 
 ## 🔧 Customization
 
-### Adding New Packages
+### Adding packages
 
-1. **Shared packages** (all systems): Add to `home/packages.nix`
-2. **Platform-specific packages**: Add to `home/darwin/`, `home/nixos/`, or `home/ubuntu/`
-3. **Host-specific packages**: Add to `home/nixos/kirby/packages.nix` or `home/nixos/kirby/apps.nix`
-4. **System packages**: Add to `hosts/nixos/kirby/packages.nix` or `modules/common/apps.nix`
+1. **All hosts**: `home/packages.nix` (grouped by category)
+2. **One platform**: `home/darwin/packages.nix`, or `home/nixos/kirby/packages.nix` / `apps.nix`
+3. **System-wide**: `hosts/nixos/kirby/packages.nix`, or `modules/common/apps.nix`
+4. Prefer a `programs.*` / `services.*` option over a raw package when one exists — several previously hand-listed packages are now provided by their modules.
 
-Packages are organized by category with clear section headers for easy navigation.
+### Adding a host
 
-### Creating New Modules
-
-1. **System modules**: Create in `modules/common/`, `modules/darwin/`, or `modules/nixos/`
-2. **Home modules**: Create in `modules/home/` for reusable home-manager configs
-3. Import the module in the appropriate configuration file
-
-### Adding New Hosts
-
-1. Create host directory: `hosts/nixos/newhost/`
-2. Create `default.nix` with core system config
-3. Split into modules as needed (boot, networking, desktop, etc.)
-4. Create home config: `home/nixos/newhost/`
-5. Add to `flake.nix` with appropriate imports
-
-## 🔄 Updating
-
-To update your system and all flake inputs:
-
-```bash
-just update
-```
-
-## 🧹 Maintenance
-
-Regular maintenance tasks:
-
-1. Update flake inputs: `just update`
-2. Clean up old generations: `just clean`
-3. Review and update package versions
-4. Check for security updates
-5. Review and organize new packages by category
+1. `hosts/nixos/<host>/` (or `hosts/darwin/<host>/`) with a `default.nix`
+2. `home/nixos/<host>/` for user config
+3. Add a `mkSystem` / `mkDarwin` call in `flake.nix`
 
 ## 🔍 Code Quality
 
-### Pre-commit Hooks
-
-This repository uses [pre-commit](https://pre-commit.com/) to ensure code quality:
+Pre-commit runs the fast checks; `just check` runs the full flake gate:
 
 ```bash
-# Install pre-commit hooks (run once)
-pre-commit install
+cd nix
+pre-commit install            # once
+pre-commit run --all-files    # run manually
 
-# Run hooks manually on all files
-pre-commit run --all-files
-
-# Run hooks on staged files only (automatic on commit)
-pre-commit run
+just lint                     # statix + deadnix
+just format                   # nixfmt-tree
+just check                    # nix flake check
 ```
 
-The pre-commit hooks will:
-- **Format** Nix files with `nixfmt-tree`
-- **Lint** Nix files with `statix`
-- Check for trailing whitespace and fix end of files
-- Validate YAML and JSON files
+- **Formatting**: `nixfmt-tree` via `nix fmt` / the `formatter` output (pre-commit and `checks`)
+- **Linting**: `statix` (anti-patterns, pre-commit) and `deadnix` (unused bindings, `checks` + `just lint`)
+- **Hygiene**: trailing whitespace, end-of-file, YAML/JSON validation (pre-commit)
+- `deadnix` needs the `deadnix` package from `home/packages.nix`, so `just lint` requires an active generation that includes it; `just check` does not.
+- `nix flake check` also evaluates the custom derivation in `pkgs/`, so a stale FOD hash fails there instead of at switch time
 
-### Manual Formatting
+## 📁 Dotfile Stow
 
-You can also format files manually:
+`~/.config` links are handled two ways:
+
+- **stow** (`.stowrc`, target `~/.config`): `nvim/` and `opencode/`
+- **Home Manager**: `sketchybar/` via `xdg.configFile`, as an out-of-store symlink because the Lua tree compiles helpers at runtime
 
 ```bash
-# Format all Nix files
-nix fmt
-
-# Or format specific files
-nixfmt-tree path/to/file.nix
+stow nvim opencode
 ```
 
-## 📁 Package Organization
-
-Packages are organized by category for easy maintenance:
-
-- **Nix & Editor Tools**: Formatters, linters, language servers
-- **General Utilities**: File tools, search tools, text processors
-- **Programming Languages**: Runtimes, compilers, package managers
-- **Development Tools**: CLI tools, linters, build tools
-- **DevOps & Cloud**: Kubernetes, cloud CLIs, infrastructure tools
-- **GUI Applications**: Editors, terminals, communication apps
-- **System Tools**: Platform-specific utilities
-
-## 🤝 Contributing
-
-While this is a personal configuration, suggestions and improvements are welcome:
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Submit a pull request
-
-## 📝 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## ⚠️ Disclaimer
-
-This configuration is tailored to my personal needs and preferences. Use at your own risk and make sure to understand the changes before applying them to your system.
+`.stowrc` ignores `nix/`, `archive/`, repo-level docs/agent files, and the two Home Manager-owned files inside `opencode/` (`opencode.json`, `cli.json`).
 
 ## 📚 Additional Documentation
 
-- `docs/STRUCTURE_ANALYSIS.md` - Detailed analysis of the configuration structure
-- `docs/REFACTORING_SUMMARY.md` - Summary of the refactoring work completed
-- See individual configuration files for inline documentation
+- `AGENTS.md` (repo root) — agent-facing conventions, host gotchas, known issues
+- `codemap.md` files — per-directory maps, including one beside this README
+- `docs/` — historical handoffs and debugging notes
+
+## 📝 License
+
+No license file is included; this is a personal configuration, not a redistributable project.
+
+## ⚠️ Disclaimer
+
+Tailored to specific hardware and personal preferences. Read before applying to your own machine.

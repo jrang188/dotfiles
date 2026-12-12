@@ -17,10 +17,10 @@ return {
             },
             schema = {
               model = {
-                default = "deepseek-v4-flash",
+                default = "deepseek-v4.1-flash",
                 choices = {
-                  ["deepseek-v4-flash"] = {
-                    formatted_name = "DeepSeek V4 Flash",
+                  ["deepseek-v4.1-flash"] = {
+                    formatted_name = "DeepSeek V4.1 Flash",
                   },
                 },
               },

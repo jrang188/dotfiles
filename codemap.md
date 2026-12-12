@@ -8,7 +8,7 @@ Declarative, reproducible system configuration for two personal machines — **`
 
 | Entry Point | Role |
 |-------------|------|
-| `nix/flake.nix` | Flake orchestrator. Declares the two active host outputs and the helper-function layer (`getStableNixpkgs`, `mkStablePkgs`, `mkSpecialArgs`, `mkHomeManagerConfig`, `mkSystem`, `mkDarwin`). |
+| `nix/flake.nix` | Flake orchestrator. Declares the two active host outputs and the helper-function layer (`mkSpecialArgs`, `mkHomeManagerConfig`, `mkSystem`, `mkDarwin`). |
 | `justfile` | Task runner (`set working-directory := "nix"`): `just darwin`, `just nixos`, `just update`, `just clean` (Tahoe `com.apple.macl` pre-prune + `nh clean all`), `just lint`, `just format`. Runnable from the repo root or any subdirectory. |
 | `nix/flake.lock` | Pinned input manifest. |
 | `.stowrc` | GNU Stow target (`~/.config`). Ignores `DS_Store`, `nix/`, `archive/`, `.stowrc`, and the two Nix-managed OpenCode files (`opencode/opencode.json`, `opencode/cli.json`) so the rest of `opencode/` stows cleanly. |
@@ -24,7 +24,7 @@ Declarative, reproducible system configuration for two personal machines — **`
 Only two hosts are exported from `flake.nix`:
 
 - **`Sterling-MBP`** — macOS (Darwin), `aarch64-darwin`. Uses Lix (`nix.package = pkgs.lixPackageSets.stable.lix` from the shared `modules/common/nix-daemon.nix`), `mac-app-util` (follows `nixpkgs-darwin`), nix-homebrew, and Home Manager (`home-manager-darwin`).
-- **`kirby`** — NixOS, `x86_64-linux`. Secure boot via lanzaboote (pinned `v1.2.0`), Hyprland (lua config, built-in `dwindle` layout, `withUWSM = true`), KDE Plasma 6, `pkgs-stable` from `nixos-26.05`.
+- **`kirby`** — NixOS, `x86_64-linux`. Secure boot via lanzaboote (pinned `v1.2.0`), Hyprland (lua config, built-in `dwindle` layout, `withUWSM = true`), KDE Plasma 6.
 
 > **Hostname gotcha:** the `kirby` flake attribute passes `hostname = "kirby-machine"` to `mkSystem`. The `hostname` specialArg seen inside NixOS modules is `"kirby-machine"`; the flake attribute is `"kirby"`.
 
@@ -32,9 +32,8 @@ Only two hosts are exported from `flake.nix`:
 
 ## Flake Architecture Highlights
 
-- **Multiple nixpkgs inputs** per platform to avoid Darwin paying for NixOS tests: `nixpkgs` (`nixos-unstable`, used by NixOS), `nixpkgs-darwin` (`nixpkgs-unstable`, used by Darwin), `nixpkgs-stable-nixos` (`nixos-26.05`), `nixpkgs-stable-darwin` (`nixpkgs-26.05-darwin`).
-- **`pkgs-stable`** is resolved per-system by `getStableNixpkgs`/`mkStablePkgs` and injected into `specialArgs` / `extraSpecialArgs` for all hosts.
-- **Helper functions** in `flake.nix`: `mkSpecialArgs` (`inputs // { username, hostname, inputs, pkgs-stable } // extraArgs`), `mkHomeManagerConfig` (`useGlobalPkgs`/`useUserPackages`, `backupFileExtension = "backup"`), `mkSystem` (`nixosSystem` + home-manager module), `mkDarwin` (`darwinSystem` + mac-app-util + home-manager-darwin + nix-homebrew inline config).
+- **Multiple nixpkgs inputs** per platform to avoid Darwin paying for NixOS tests: `nixpkgs` (`nixos-unstable`, used by NixOS) and `nixpkgs-darwin` (`nixpkgs-unstable`, used by Darwin). The two stable channels and the `pkgs-stable` specialArg were removed 2026-12-12 (zero consumers).
+- **Helper functions** in `flake.nix`: `mkSpecialArgs` (`inputs // { username, hostname, inputs }`), `mkHomeManagerConfig` (`useGlobalPkgs`/`useUserPackages`, `backupFileExtension = "backup"`), `mkSystem` (`nixosSystem` + home-manager module), `mkDarwin` (`darwinSystem` + mac-app-util + home-manager-darwin + nix-homebrew inline config).
 - **Host wiring**:
   - `darwinConfigurations."Sterling-MBP"` → `mkDarwin` with `modules = [ ./hosts/darwin/Sterling-MBP ]` and `homeImports = [ ./home ./home/darwin mac-app-util.homeManagerModules.default ]`.
   - `nixosConfigurations."kirby"` → `mkSystem` with `modules = [ ./hosts/nixos/kirby lanzaboote.nixosModules.lanzaboote ]`, `homeImports = [ ./home ./home/nixos/kirby ]`, and `extraArgs = { zen-browser, llm-agents }`.
@@ -43,7 +42,7 @@ Only two hosts are exported from `flake.nix`:
   - `darwin`, `mac-app-util`, and `home-manager-darwin` follow `nixpkgs-darwin`; `home-manager` and `lanzaboote` follow `nixpkgs`.
   - `lanzaboote` is pinned to tag `v1.2.0` (bumped 2026-11-16 from v1.1.0 for its rust-overlay `stdenv.hostPlatform` fix).
   - **`typescript-language-server` overlay is gone:** the temporary `pnpmDeps` hash override in `hosts/nixos/kirby/default.nix` was **removed 2026-11-11** once `nixpkgs` moved past merge `eabfbbcf`. Keep it out — the hash is version-pinned and re-breaking the build.
-  - **`debugpy` test-skip override (Darwin):** `nix/home/neovim.nix` wraps `pkgs.python314Packages.debugpy` to append `test_add_code_to_python_process.py::test_lldb_command` to `disabledTestPaths` on Darwin — debugpy 1.8.22's bare-`lldb` assertion fails against nixpkgs' `hardcode-lldb.patch` store-path rewrite. Fixed upstream in [nixpkgs#572564](https://github.com/NixOS/nixpkgs/pull/572564) (merged 2026-10-11); remove once `nixpkgs-darwin` (`nixpkgs-unstable`) contains it.
+  - **`debugpy` test-skip override — removed 2026-12-12:** `nix/home/neovim.nix` briefly wrapped `pkgs.python314Packages.debugpy` to append `test_add_code_to_python_process.py::test_lldb_command` to `disabledTestPaths` on Darwin — debugpy 1.8.22's bare-`lldb` assertion failed against nixpkgs' `hardcode-lldb.patch` store-path rewrite. [nixpkgs#572564](https://github.com/NixOS/nixpkgs/pull/572564) (merged 2026-10-11) patched the test assertion as well, so the skip was dead and forced a from-source rebuild on every Darwin generation.
   - **hy3 is gone.** The Hyprland plugin was removed 2026-08-29 in favour of Hyprland's built-in `dwindle` layout; the `hy3` flake input and extraArg no longer exist.
 - **Lix on Darwin:** `nix.package = pkgs.lixPackageSets.stable.lix` in the shared `modules/common/nix-daemon.nix`; `nix.enable` is intentionally not set (the nix-darwin module does not manage the daemon). Determinate Nix is no longer used anywhere.
 

@@ -17,4 +17,4 @@ Namespace directory for NixOS host configurations. Contains a single subdirector
 ## Integration
 - **Consumer**: `nix/flake.nix` via `mkSystem` — references `./hosts/nixos/kirby` as the host module.
 - **Provider to**: `kirby/default.nix` imports `../../../modules/common` and `../../../modules/nixos`.
-- **Related flake inputs**: `nixpkgs` (nixos-unstable), `nixpkgs-stable-nixos`, `lanzaboote` (secure boot), `home-manager`, `zen-browser`, `llm-agents`.
+- **Related flake inputs**: `nixpkgs` (nixos-unstable), `lanzaboote` (secure boot), `home-manager`, `zen-browser`, `llm-agents`.

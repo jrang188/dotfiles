@@ -72,10 +72,7 @@ The flake uses **separate nixpkgs inputs per platform** so Darwin doesn't pay fo
 
 - `nixpkgs` → `nixos-unstable` (NixOS)
 - `nixpkgs-darwin` → `nixpkgs-unstable` (Darwin)
-- `nixpkgs-stable-nixos` → `nixos-26.05`
-- `nixpkgs-stable-darwin` → `nixpkgs-26.05-darwin`
-
-`pkgs-stable` is injected into `specialArgs` / `extraSpecialArgs` for all hosts. Helper functions live in `nix/flake.nix`: `mkSpecialArgs`, `mkStablePkgs`, `mkHomeManagerConfig`, `mkSystem`, `mkDarwin`.
+The `nixpkgs-stable-nixos` / `nixpkgs-stable-darwin` inputs and the `pkgs-stable` specialArg were removed on 2026-12-12 — they had no consumers. Helper functions live in `nix/flake.nix`: `mkSpecialArgs`, `mkHomeManagerConfig`, `mkSystem`, `mkDarwin`.
 
 ## Code quality
 

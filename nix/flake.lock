@@ -158,9 +158,7 @@
     },
     "flake-parts_2": {
       "inputs": {
-        "nixpkgs-lib": [
-          "nixpkgs-darwin"
-        ]
+        "nixpkgs-lib": "nixpkgs-lib"
       },
       "locked": {
         "lastModified": 1788450739,
@@ -206,11 +204,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797043048,
-        "narHash": "sha256-1Bf0VmsMH0BwuaLrIVEBkVjIg5y2YOnHyKZ5uloUoXY=",
+        "lastModified": 1797105658,
+        "narHash": "sha256-rVqimkK+92vk+tumgaV7j/u+kM29w32EJk7ZCIK8bmk=",
         "owner": "anomalyco",
         "repo": "hex",
-        "rev": "49feaee907cb6b09b134d550df900fb363f661f8",
+        "rev": "052ae25d9447cf07989c53bf9e3c34b4c981383b",
         "type": "github"
       },
       "original": {
@@ -312,11 +310,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797051544,
-        "narHash": "sha256-+85yqJz8wc0qVYorRYUoYJBJZegqcu7f0i8qqzbowQE=",
+        "lastModified": 1797070823,
+        "narHash": "sha256-/B+y7dI1eHfbuZ7MEiYqpQCgeBhGR4QiaCD9+ceXsrM=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "a56d4f6e025bd98cbf36a128ad7581a9e39f97bf",
+        "rev": "58a16a31ac76f5b75393c8351f836236ea570650",
         "type": "github"
       },
       "original": {
@@ -386,17 +384,32 @@
     },
     "nixpkgs-darwin": {
       "locked": {
-        "lastModified": 1796878850,
-        "narHash": "sha256-TlmpqH6o1ciXoNPdBIHY8RT2AiH9EOpE5wBr7PCz4eI=",
+        "lastModified": 1797024251,
+        "narHash": "sha256-9VCZAHS3oQT7vzDKhjNkBHUmtvBx/83xRaDsR0+qYyc=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "aa994752b26810444f71141fd14eb427c0748824",
+        "rev": "5845f98838c97f955775009bea141c8e442b692c",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
         "ref": "nixpkgs-unstable",
         "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs-lib": {
+      "locked": {
+        "lastModified": 1788057806,
+        "narHash": "sha256-DTQSMxzDWmT0zhguthvegnVkn7CFqGCv4IHCzk5ZUpM=",
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
+        "rev": "596e2e3940e09b2abbeb03f75fa1828c57fcd72c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
         "type": "github"
       }
     },

@@ -51,4 +51,4 @@ Cross-platform system-level Nix modules that apply identically to both macOS (Da
   - `nix.package = pkgs.lixPackageSets.stable.lix`.
   - `nix.settings.auto-optimise-store = true`.
   - `nix.gc.automatic = true`; `nix.gc.options = lib.mkDefault "--delete-older-than 7d"`.
-  - Timer syntax is NOT set here — darwin overlays `gc.interval`/`optimise.interval`, nixos overlays `gc.dates`/`optimise.automatic`.
+  - Timer syntax is NOT set here — darwin overlays `gc.interval` (it no longer sets `optimise.interval`: `optimise.automatic` is false there), nixos overlays `gc.dates`/`optimise.automatic`.

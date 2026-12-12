@@ -64,7 +64,7 @@ Only two hosts are exported from `flake.nix`:
 | `nix/hosts/nixos/kirby/` | Kirby NixOS host: secure boot (lanzaboote), Hyprland, KDE Plasma 6, dnscrypt-proxy2, Tailscale, OpenRGB, Howdy, 10 submodules. | [View Map](nix/hosts/nixos/kirby/codemap.md) |
 | `nix/modules/` | Reusable Nix modules root (no `default.nix`); platform-split: `common/`, `darwin/`, `home/`, `nixos/`. | [View Map](nix/modules/codemap.md) |
 | `nix/modules/common/` | Cross-platform leaf modules: `apps.nix`, `nix-core.nix` (caches, fonts, zsh, CLI essentials), `nix-daemon.nix` (shared Lix/GC config). | [View Map](nix/modules/common/codemap.md) |
-| `nix/modules/darwin/` | Darwin modules: system defaults, dock preferences, Touch ID (PAM), `insecure-packages.nix`, plus the Darwin timer overlay on the shared `nix-daemon.nix`. | [View Map](nix/modules/darwin/codemap.md) |
+| `nix/modules/darwin/` | Darwin modules: system defaults, dock preferences, Touch ID (PAM), plus the Darwin GC timer overlay on the shared `nix-daemon.nix`. | [View Map](nix/modules/darwin/codemap.md) |
 | `nix/modules/home/` | Shared Home Manager modules: `gui.nix` (Ghostty base config, TokyoNight theme) with host-override pattern. (No `default.nix` — dead aggregator removed.) | [View Map](nix/modules/home/codemap.md) |
 | `nix/modules/nixos/` | NixOS leaf modules: podman, hyprland (nixpkgs), nix-ld, 1password, flatpak, localsend, `user-shell.nix`; NixOS timer overlay on shared `nix-daemon.nix`. | [View Map](nix/modules/nixos/codemap.md) |
 | `nvim/` | LazyVim Neovim config root: `init.lua`, `stylua.toml`, `lazyvim.json` (36 extras), `lazy-lock.json` pinning. | [View Map](nvim/codemap.md) |

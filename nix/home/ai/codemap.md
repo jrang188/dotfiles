@@ -20,12 +20,13 @@ Home Manager configuration for AI/agent tooling — `claude-code`, `opencode` (C
 4. `opencode.nix` sets `programs.opencode.enable = true`, wrapping the `inputs.llm-agents.packages.${system}.opencode2` package (OpenCode v2) in a `symlinkJoin` that aliases `bin/opencode2` → `bin/opencode`, enables MCP integration, and declares native v2 settings (`model = "opencode-go/deepseek-v4.1-flash"`, `plugins = [ "oh-my-opencode-slim" ]`, `agents.{explore,general}.disabled`, `experimental.subagent_depth = 2`) plus the terminal theme via the Nix-managed `~/.config/opencode/cli.json` (`theme.name = "tokyonight"`). On Darwin it also adds `…opencode2-desktop` (installs as "OpenCode 2.app", version-locked to the same CLI) to `home.packages`; the desktop client is macOS-only.
 5. `codex.nix` adds `inputs.llm-agents.packages.${system}.codex` (CLI) and `…chatgpt` to `home.packages` on **all** hosts. "Codex desktop" is the ChatGPT desktop app, since Codex became a mode inside it in 2026-07 and there is no separate Codex installer. Config/auth stay in `~/.codex`, outside Nix.
 6. `antigravity.nix` enables `programs.antigravity-cli` (default nixpkgs package) with MCP integration.
-7. `mcp.nix` sets `programs.mcp.enable = true` and registers five servers (the single source of truth for all three consumers):
+7. `mcp.nix` sets `programs.mcp.enable = true` and registers six servers (the single source of truth for all three consumers):
    - **nixos** — local via `uvx mcp-nixos`
    - **astro** — remote at `https://mcp.docs.astro.build/mcp`
    - **kubernetes** — local via `npx kubernetes-mcp-server@latest`
    - **opentofu** — remote streamable-http at `https://mcp.opentofu.org/mcp`
    - **grafana** — local via 1Password-injected `uvx mcp-grafana` against `grafana.tail8255cc.ts.net`
+   - **honcho** — hosted memory server at `https://mcp.honcho.dev`, reached through an `npx mcp-remote` stdio bridge under 1Password-injected `op run` (workspace pinned to `hermes` via `X-Honcho-Workspace-ID`)
 
 ## Integration
 
@@ -33,4 +34,4 @@ Home Manager configuration for AI/agent tooling — `claude-code`, `opencode` (C
 - **Dependency**: `inputs.llm-agents` from `nix/flake.nix` line 44, passed via `extraArgs` (line 194) → `extraSpecialArgs`.
 - **Consumers**: The `programs.claude-code`, `programs.opencode`, `programs.antigravity-cli`, and `programs.mcp` Home Manager options, provided by the `home-manager` input (not `llm-agents`).
 - **MCP integration**: `programs.mcp.servers` feeds `programs.claude-code.mcpServers`, `programs.opencode.settings.mcp`, and `programs.antigravity-cli.mcpServers` via `enableMcpIntegration` on each.
-- **MCP servers depend on**: `uvx` (from `uv` package in common packages), `npx` (from `nodejs` in common packages), `_1password-cli` (for grafana credential injection), and network access for remote servers.
+- **MCP servers depend on**: `uvx` (from `uv` package in common packages), `npx` (from `nodejs` in common packages), `mcp-remote` (fetched by `npx` into `~/.npm/_npx` on first honcho start), `_1password-cli` (for grafana and honcho credential injection), and network access for remote servers.

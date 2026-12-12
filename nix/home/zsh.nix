@@ -1,11 +1,8 @@
-{ pkgs, ... }:
-{
+_: {
   ## MUST SET ZSH AS DEFAULT SHELL
   programs.zsh = {
     enable = true;
-    enableCompletion = true;
     autocd = true;
-    package = pkgs.zsh;
 
     oh-my-zsh = {
       enable = true;
@@ -26,26 +23,20 @@
     syntaxHighlighting.enable = true;
     autosuggestion.enable = true;
 
-    # The command for UV can be removed when oh-my-zsh nixpkg is updated
     initContent = ''
-      export PATH="$HOME/.local/bin:$PATH"
-      export GOPATH=$HOME/go
-      export PATH=$PATH:/usr/local/go/bin:$GOPATH/bin
-
       [[ -f "$HOME/.config/op/plugins.sh" ]] && source "$HOME/.config/op/plugins.sh"
-
-      # # oh-my-opencode-slim tmux multiplexer: child panes attach to opencode over
-      # # a TCP port, which needs an explicit --port (OpenCode >= 1.17.18 default
-      # # port 0 exposes no listener).
-      # function opencode() {
-      #   if [[ -n "$TMUX" ]] && [[ "$*" != *"--port"* ]]; then
-      #     local port
-      #     port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
-      #     command opencode --port "$port" "$@"
-      #   else
-      #     command opencode "$@"
-      #   fi
-      # }
     '';
   };
+
+  # `~/.local/bin` keeps its old precedence (first on PATH). The Go entries used
+  # to be *appended* after the system PATH; they are now declared here instead,
+  # which puts them ahead of it. Observably identical today: /usr/local/go does
+  # not exist on either host and `go` is the nixpkgs one, so nothing was being
+  # shadowed — but the order is now explicit rather than implied by shell code.
+  home.sessionPath = [
+    "$HOME/.local/bin"
+    "/usr/local/go/bin"
+    "$HOME/go/bin"
+  ];
+  home.sessionVariables.GOPATH = "$HOME/go";
 }

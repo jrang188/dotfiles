@@ -1,0 +1,12 @@
+# macOS metadata
+.DS_Store
+
+# Nix build outputs (nix build / nixos-rebuild / darwin-rebuild symlinks)
+result
+result-*
+
+# Log files
+*.log
+
+# codemap skill local clone workspace
+.slim/clonedeps/

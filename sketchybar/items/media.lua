@@ -197,7 +197,13 @@ end
 
 -- `artworkData` sits mid-object, so the stripping pattern eats its trailing
 -- comma; the remainder is still valid JSON (470 bytes instead of 120 KB).
-local POLL_COMMAND = [[media-control get | sed 's/"artworkData":"[^"]*",//']]
+--
+-- Live streams report `"duration":inf`, which is not valid JSON. Foundation's
+-- decoder then logs "Invalid JSON value type in dictionary for key 'duration':
+-- inf" on *every* poll — thousands of lines in sketchybar.err.log. `duration`
+-- is unused here, so coerce the non-finite values to 0 instead of dropping the
+-- key, which would mean juggling a trailing comma in sed.
+local POLL_COMMAND = [[media-control get | sed 's/"artworkData":"[^"]*",//' | sed -E 's/:(inf|-inf|nan)/:0/g']]
 
 local polling = false
 local function poll_media()

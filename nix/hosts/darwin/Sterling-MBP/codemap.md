@@ -23,7 +23,7 @@ Host-specific nix-darwin module for the **Sterling-MBP** machine (Apple Silicon 
 | `networking.computerName` | `"Sterling-MBP"` |
 | `users.users.sirwayne.home` | `"/Users/sirwayne"` |
 | `nix.settings.trusted-users` | `[ "sirwayne" ]` |
-| `system.defaults.dock.persistent-apps` | Ordered list of 15 apps (Apps, Zen Browser, Ghostty, Zed, VS Code, IntelliJ IDEA, OpenCode 2, Claude, ChatGPT, Antigravity, Antigravity IDE, Obsidian, Discord, Spotify, System Settings). Ghostty, `OpenCode 2.app` and `ChatGPT.app` are referenced from their nix store paths (`pkgs.ghostty-bin`, `llm.opencode2-desktop`, `llm.chatgpt`). |
+| `system.defaults.dock.persistent-apps` | Ordered list of 13 apps (Apps, Zen Browser, Ghostty, Zed, VS Code, IntelliJ IDEA, OpenCode 2, Hermes, ChatGPT, Obsidian, Discord, Spotify, System Settings). Ghostty, `OpenCode 2.app` and `ChatGPT.app` are referenced from their nix store paths (`pkgs.ghostty-bin`, `llm.opencode2-desktop`, `llm.chatgpt`); Hermes is the manually installed `/Applications/Hermes.app` (not Homebrew/Nix managed). Claude and Antigravity/Antigravity IDE were removed from the dock 2026-12-12. |
 | `homebrew.enable` | `true` |
 | `homebrew.onActivation.cleanup` | `"none"` — bundle cleanup is disabled; uninstall unwanted formulae/casks manually |
 | `homebrew.onActivation.extraEnv` | not set — the deprecated `HOMEBREW_NO_REQUIRE_TAP_TRUST` escape hatch was replaced by nix-darwin's first-class `trusted` option |

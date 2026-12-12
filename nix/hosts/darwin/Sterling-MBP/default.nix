@@ -32,17 +32,17 @@ in
 
   # Host-specific dock preferences
   system.defaults.dock.persistent-apps = [
-    "System/Applications/Apps.app"
+    "/System/Applications/Apps.app"
     "/Applications/Zen Browser.app"
     "${pkgs.ghostty-bin}/Applications/Ghostty.app"
     "/Applications/Zed.app"
     "/Applications/Visual Studio Code.app"
-    "/Applications/IntelliJ IDEA.app/"
+    "/Applications/IntelliJ IDEA.app"
     "${llm.opencode2-desktop}/Applications/OpenCode 2.app"
     "/Applications/Claude.app"
     "${llm.chatgpt}/Applications/ChatGPT.app"
     "/Applications/Antigravity.app"
-    "/Applications/Antigravity IDE.app/"
+    "/Applications/Antigravity IDE.app"
     "/Applications/Obsidian.app"
     "/Applications/Discord.app"
     "/Applications/Spotify.app"

@@ -324,7 +324,6 @@
           "hyprland.start"
           (lib.generators.mkLuaInline ''
             function()
-              hl.exec_cmd("swaync")
               hl.exec_cmd("systemctl --user start hyprpolkitagent")
               hl.exec_cmd("1password --silent")
               hl.exec_cmd("kdeconnect-indicator")

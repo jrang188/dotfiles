@@ -55,6 +55,7 @@
     pre-commit # Git hooks framework
     devenv # Development environment manager
     codecrafters-cli # Codecrafters CLI
+    bootdev-cli
     devbox
     pnpm
     yarn-berry
@@ -70,16 +71,12 @@
     k9s # Kubernetes TUI
     awscli2 # AWS CLI
     google-cloud-sdk # Google Cloud SDK
-    oci-cli # Oracle Cloud Infrastructure CLI
     podman-tui # Podman TUI
     lazydocker
     kind
-    talosctl
-    packer
     hcloud
     tflint
     trivy
-    argocd # ArgoCD CLI
   ];
 
   # Enable Nix-Direnv

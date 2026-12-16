@@ -256,7 +256,7 @@ pre-commit install
 
 ## AI / MCP Configuration
 
-- `opencode/opencode.json` — OpenCode agent settings and MCP server registry (Astro, Grafana, Honcho, Kubernetes, NixOS, OpenTofu). It is written by Home Manager through the stowed `opencode/` directory, so the repo copy is a store symlink and gitignored.
+- `opencode/opencode.json` — OpenCode agent settings and MCP server registry (Astro, Grafana, Kubernetes, NixOS, OpenTofu). It is written by Home Manager through the stowed `opencode/` directory, so the repo copy is a store symlink and gitignored. Honcho memory is provided by the `@honcho-ai/opencode-honcho` plugin (runtime config in `~/.honcho/config.json`), not MCP.
 - `nix/home/ai/` — Home Manager modules for the AI tooling: `claude-code.nix`, `codex.nix` (Codex CLI + ChatGPT), `opencode.nix` (OpenCode 2 + desktop app), `antigravity.nix`, and `mcp.nix` (MCP server wiring).
 
 ## Useful Nix Commands

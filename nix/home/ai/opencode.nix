@@ -39,6 +39,13 @@ in
       model = "opencode-go/deepseek-v4.1-flash";
       plugins = [
         "oh-my-opencode-slim"
+        # Official Honcho memory integration. It replaces the generic Honcho
+        # MCP server (removed from mcp.nix): the plugin auto-saves messages,
+        # injects the peer card + memory directives into the system prompt,
+        # and installs the honcho-memory skill. Settings/auth live in the
+        # plugin-owned ~/.honcho/config.json (written by /honcho:setup), not
+        # Nix, so the API key/OAuth token never enter the store.
+        "@honcho-ai/opencode-honcho"
       ];
       agents = {
         explore = {

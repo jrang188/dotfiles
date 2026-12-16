@@ -22,7 +22,7 @@ Agent configuration for OpenCode (v2, the npm `@opencode/cli` line) — the AI c
 | Key | Value | Notes |
 |---|---|---|
 | `model` | `opencode-go/deepseek-v4.1-flash` | Default model for the agent |
-| `plugins` | `["oh-my-opencode-slim"]` | v2 key (v1: `plugin`). The GitHub-hosted `superpowers` plugin is no longer loaded |
+| `plugins` | `["oh-my-opencode-slim", "@honcho-ai/opencode-honcho"]` | v2 key (v1: `plugin`). The GitHub-hosted `superpowers` plugin is no longer loaded. `opencode-honcho` is the official Honcho memory plugin; its runtime config lives in `~/.honcho/config.json` |
 | `agents.explore.disabled` | `true` | Explore sub-agent turned off (v1: `agent.explore.disable`) |
 | `agents.general.disabled` | `true` | General sub-agent turned off (v1: `agent.general.disable`) |
 | `experimental.subagent_depth` | `2` | Raises v2's default subagent-nesting cap of 1 so advisor subagents can read images |
@@ -72,7 +72,7 @@ No other skill directories exist under `skills/`.
 
 ## Flow
 
-1. **Agent launch**: OpenCode (the `opencode2` binary aliased to `opencode`) reads `opencode.json`, selects the model, loads the `oh-my-opencode-slim` plugin, reads terminal settings from `cli.json`, and initializes the MCP servers.
+1. **Agent launch**: OpenCode (the `opencode2` binary aliased to `opencode`) reads `opencode.json`, selects the model, loads `oh-my-opencode-slim` and `@honcho-ai/opencode-honcho`, reads terminal settings from `cli.json`, and initializes the MCP servers. The Honcho plugin auto-saves messages, injects the peer card/memory directives into the system prompt once per session, and ships a `honcho-memory` skill into `~/.config/opencode/skills/`.
 2. **Preset selection**: `oh-my-opencode-slim.json` provides a preset (active: `opencode-go`). The orchestrator role dispatches tasks to sub-agents (oracle, librarian, explorer, designer, fixer, observer) each with a distinct model, variant/effort, skill set, and MCP access.
 3. **MCP tool invocation**: When the agent needs domain-specific data (NixOS package info, Astro docs, Kubernetes cluster state, OpenTofu infrastructure, Grafana metrics), it routes the request to the appropriate MCP server.
 4. **Skill execution**: Sub-agents load skills from the `skills/` directory or from the `oh-my-opencode-slim` plugin. The `simplify` skill is specifically assigned to the oracle role.
@@ -85,5 +85,6 @@ No other skill directories exist under `skills/`.
 | **Home Manager (`nix/home/ai/opencode.nix`)** | `programs.opencode.settings` + `xdg.configFile."opencode/cli.json"` | Source of truth for both generated files; also pins the package to `inputs.llm-agents.packages.${system}.opencode2` (v2) wrapped in a `symlinkJoin` that adds the `opencode` bin alias |
 | **Home Manager (`nix/home/ai/mcp.nix`)** | `programs.mcp.servers` | Single source of truth for the MCP registry; merged into `opencode.json` via `enableMcpIntegration` |
 | **oh-my-opencode-slim plugin** | `plugins` key | JSON config loaded as a plugin; defines sub-agent role topology and model routing |
-| **MCP servers (external)** | `mcp` key in `opencode.json` | NixOS (local uvx), Astro (remote), Honcho (mcp-remote bridge), Kubernetes (local npx), OpenTofu (remote), Grafana (local via 1Password) — defined in `nix/home/ai/mcp.nix` |
+| **`@honcho-ai/opencode-honcho` plugin** | `plugins` key + runtime config | Official Honcho memory integration (auto-save, prompt injection, `honcho_*` tools). Plugin-owned config/secrets at `~/.honcho/config.json` (set via `/honcho:setup`), not Nix-managed |
+| **MCP servers (external)** | `mcp` key in `opencode.json` | NixOS (local uvx), Astro (remote), Kubernetes (local npx), OpenTofu (remote), Grafana (local via 1Password) — defined in `nix/home/ai/mcp.nix`. Honcho MCP was removed to avoid duplicate `honcho_*` tools |
 | **Stow / dotfiles** | `.gitignore` | Runtime artifacts and `opencode.json` / `cli.json` (Nix-managed) excluded from version control. No npm lockfile is tracked — v1's was untracked in `056c3cd`; v2 keeps its plugin install tree in `~/.cache/opencode` |

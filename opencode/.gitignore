@@ -20,3 +20,5 @@ bun.lock
 
 # Written by the opencode server on startup — contains a generated password
 service.json
+
+cli.json.backup

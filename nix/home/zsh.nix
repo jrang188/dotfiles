@@ -18,6 +18,13 @@ _: {
         "direnv"
         "tmux"
       ];
+      # Auto-start/re-attach tmux via the oh-my-zsh tmux plugin. Because tmux is
+      # launched from zsh it inherits the full profile PATH (so plugin run-shell
+      # scripts like tokyo-night-tmux can find `tmux`).
+      extraConfig = ''
+        ZSH_TMUX_AUTOSTART=true
+        ZSH_TMUX_DEFAULT_SESSION_NAME=main
+      '';
     };
 
     syntaxHighlighting.enable = true;

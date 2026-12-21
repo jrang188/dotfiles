@@ -11,6 +11,7 @@ _: {
     ./swaync.nix
     ./kde.nix
     ./hex.nix
+    ./hermes-agent.nix
   ];
 
 }

@@ -51,6 +51,20 @@
 
     llm-agents.url = "github:numtide/llm-agents.nix";
 
+    # Upstream's own nixpkgs pin, used only by hermes-agent below. Our nixpkgs
+    # ships patchelf 0.15.2, and upstream's pm-packages.nix unconditionally
+    # applies its patchelf 0.19.2 fixup patch (fails to apply to 0.15.2). This
+    # revision has patchelf 0.19.2, so the desktop build succeeds there.
+    nixpkgs-hermes.url = "github:NixOS/nixpkgs/02c087f3fe673c9e317f206a627cb6b910336dbe";
+
+    # Nix/NixOS packaging is Tier 2 upstream (best-effort; main may break),
+    # so pin to a tagged release rather than following main.
+    hermes-agent = {
+      url = "github:NousResearch/hermes-agent/v1.0.8";
+      inputs.nixpkgs.follows = "nixpkgs-hermes";
+      inputs.home-manager.follows = "home-manager";
+    };
+
     # HEX local-first voice dictation. Linux-only (x86_64-/aarch64-linux), so
     # only kirby consumes it. Its nixpkgs must follow kirby's: upstream warns
     # that a Hex built against its own older pin can link an older glibc than
@@ -230,6 +244,7 @@
         homeImports = [
           ./home
           ./home/nixos/kirby
+          inputs.hermes-agent.homeManagerModules.default
         ];
       };
 

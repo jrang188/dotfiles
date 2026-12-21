@@ -23,7 +23,7 @@ _: {
           "SystemInfo"
           "MediaPlayer"
           [
-            "Clock"
+            "Tempo"
             "Privacy"
             "Settings"
           ]
@@ -31,6 +31,10 @@ _: {
       };
       workspaces = {
         visibility_mode = "MonitorSpecific";
+      };
+      tempo = {
+        clock_format = "%a %d %b %R";
+        weather_location = "Current";
       };
       system_info = {
         indicators = [

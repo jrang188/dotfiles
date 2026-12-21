@@ -394,6 +394,12 @@ in
         } # Open ChatGPT (Codex desktop; Linux preview, runs under XWayland)
         {
           _args = [
+            "ALT + O"
+            (lib.generators.mkLuaInline ''hl.dsp.exec_cmd("opencode2-desktop")'')
+          ];
+        } # Open OpenCode 2 desktop
+        {
+          _args = [
             "SUPER + SHIFT + 1"
             (lib.generators.mkLuaInline ''hl.dsp.exec_cmd("1password")'')
           ];
